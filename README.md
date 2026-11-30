@@ -74,7 +74,6 @@ chown kamailio:kamailio /var/run/kamailio_*
 
 kamailio -v                                             # version: kamailio 6.1.x
 ls /usr/local/lib64/kamailio/modules | grep -c '^ims_'  # 11 attendus
-```
 
 2. DNS (bind9)
 
@@ -102,7 +101,6 @@ systemctl restart systemd-resolved
 
 dig +short scscf.ims.mnc001.mcc001.3gppnetwork.org
 dig +short SRV _sip._udp.ims.mnc001.mcc001.3gppnetwork.org   # 0 0 4060 icscf...
-```
 
  3. Bases de données
 
@@ -116,7 +114,6 @@ for f in standard ims_icscf; do mysql icscf < $f-create.sql; done
 mysql icscf -e "INSERT INTO nds_trusted_domains VALUES (1, 'ims.mnc001.mcc001.3gppnetwork.org'); INSERT INTO s_cscf VALUES (1, 'S-CSCF du TP', 'sip:scscf.ims.mnc001.mcc001.3gppnetwork.org:6060'); INSERT INTO s_cscf_capabilities VALUES (1, 1, 0), (2, 1, 1);"
 
 mysql -e "CREATE USER 'pcscf'@'localhost' IDENTIFIED BY 'heslo'; CREATE USER 'pcscf'@'127.0.0.1' IDENTIFIED BY 'heslo'; CREATE USER 'scscf'@'localhost' IDENTIFIED BY 'heslo'; CREATE USER 'scscf'@'127.0.0.1' IDENTIFIED BY 'heslo'; CREATE USER 'icscf'@'localhost' IDENTIFIED BY 'heslo'; GRANT DELETE, INSERT, SELECT, UPDATE ON pcscf.* TO 'pcscf'@'localhost', 'pcscf'@'127.0.0.1'; GRANT DELETE, INSERT, SELECT, UPDATE ON scscf.* TO 'scscf'@'localhost', 'scscf'@'127.0.0.1'; GRANT DELETE, INSERT, SELECT, UPDATE ON icscf.* TO 'icscf'@'localhost'; FLUSH PRIVILEGES;"
-```
 
 Le mot de passe `heslo` est celui des fichiers d'exemple de Kamailio : à changer hors d'un contexte de TP.
 
@@ -139,7 +136,6 @@ sleep 3
 nohup python3 diameterService.py > /var/log/pyhss/diameter.log 2>&1 &
 nohup python3 apiService.py > /var/log/pyhss/api.log 2>&1 &
 ss -ltnp | grep -E '3868|8080'
-```
 
 Ces trois services ne redémarrent pas seuls : il faut relancer ce bloc après chaque redémarrage de la machine.
 
@@ -154,11 +150,11 @@ done
 grep -rl '11\.22\.33\.44' /etc/kamailio_* | xargs -r sed -i "s/11\.22\.33\.44/<IP>/g"
 sed -i "s/10\.4\.128\.21/<IP>/" /etc/kamailio_pcscf/pcscf.cfg
 
-# pas de cœur EPC ni de smartphone VoLTE : on désactive Rx et IPsec
+- pas de cœur EPC ni de smartphone VoLTE : on désactive Rx et IPsec
 sed -i -E 's/^#!define (WITH_RX|WITH_RX_REG|WITH_RX_CALL|WITH_IPSEC)$/##!define \1/' /etc/kamailio_pcscf/pcscf.cfg
-# passerelles d'interconnexion d'un opérateur réel : injoignables
+- passerelles d'interconnexion d'un opérateur réel : injoignables
 sed -i 's/^1 sip:/#1 sip:/' /etc/kamailio_scscf/dispatcher.list
-# adaptation de laboratoire : le P-CSCF reste en UDP (voir « Adaptations »)
+-adaptation de laboratoire : le P-CSCF reste en UDP (voir « Adaptations »)
 sed -i 's/^udp_mtu_try_proto = TCP/udp_mtu_try_proto = UDP/' /etc/kamailio_pcscf/kamailio.cfg
 
 for x in icscf scscf pcscf; do kamailio -c -f /etc/kamailio_$x/kamailio.cfg 2>&1 | grep -E "config file ok|ERROR"; done
@@ -186,7 +182,6 @@ for x in icscf scscf pcscf; do systemctl enable --now kamailio-ims@$x; sleep 5; 
 
 systemctl is-active kamailio-ims@icscf kamailio-ims@scscf kamailio-ims@pcscf
 ss -tn | grep ':3868'        # deux sessions Diameter (I-CSCF et S-CSCF)
-```
 
  7. Abonnés (API de PyHSS)
 
@@ -206,7 +201,6 @@ j ims_subscriber/ '{"imsi":"001010000010001","msisdn":"10001","msisdn_list":"[10
 j auc/ '{"imsi":"001010000010002","ki":"465B5CE8B199B49FAA5F0A2EE238A6BC","opc":"E8ED289DEBA952E4283B54E88E6183CA","amf":"8000","sqn":1}'
 j subscriber/ '{"imsi":"001010000010002","enabled":true,"auc_id":2,"default_apn":1,"apn_list":"1,2","msisdn":"10002","ue_ambr_dl":0,"ue_ambr_ul":0}'
 j ims_subscriber/ '{"imsi":"001010000010002","msisdn":"10002","msisdn_list":"[10002]","ifc_path":"default_ifc.xml","scscf":"sip:scscf.ims.mnc001.mcc001.3gppnetwork.org:6060","scscf_realm":"ims.mnc001.mcc001.3gppnetwork.org","scscf_peer":"scscf.ims.mnc001.mcc001.3gppnetwork.org"}'
-```
 
 Les clés Ki et OPc sont des valeurs de test du sujet.
 
@@ -220,7 +214,6 @@ open("/opt/pyhss/ifc_sans_as.xml", "w").write(re.sub(r"<InitialFilterCriteria>.*
 EOF
 for i in 1 2; do curl -s -X PATCH http://127.0.0.1:8080/ims_subscriber/$i -H 'Content-Type: application/json' -d '{"ifc_path":"ifc_sans_as.xml"}'; done
 for x in scscf pcscf; do systemctl restart kamailio-ims@$x; sleep 5; done
-```
 
 Tests de validation
 
@@ -229,7 +222,6 @@ Enregistrement jusqu'au défi AKA (SIPp)
 bash
 IP=$(hostname -I | awk '{print $1}')
 sipp -sf scripts/reg401.xml $IP:5060 -i $IP -p 5090 -m 1 -trace_msg
-```
 
 Résultat attendu : un `401 Unauthorized - Challenging the UE` avec `algorithm=AKAv1-MD5`. Dans la capture (`tshark -r captures/reg.pcap -d tcp.port==3868,diameter`), on voit UAR/UAA puis MAR/MAA.
 
@@ -241,7 +233,7 @@ bash
 apt install -y python3-cryptography
 python3 scripts/ue.py alice      # REGISTER, 401, REGISTER, 200 OK
 python3 scripts/call.py          # Alice et Bob s'enregistrent, puis INVITE, 180, 200, ACK, BYE
-```
+
 
 Résultat attendu : `reponse : 401` puis `reponse : 200`, et à la fin de `call.py` : `APPEL COMPLET REUSSI`. Dans la capture, le Server-Assignment (cmd 301) apparaît juste avant les `200 OK (REGISTER)`.
 
@@ -249,7 +241,7 @@ Pour capturer le trafic :
 
 bash
 tshark -i any -w /root/capture.pcap -f "port 5060 or port 4060 or port 6060 or port 3868"
-```
+
 
 Adaptations de laboratoire
 
@@ -262,7 +254,7 @@ udp_mtu_try_proto = UDP (P-CSCF)	Sinon le P-CSCF bascule en TCP au-delà de 1300
 Limites
 
 •	Les clients sont des scripts de test, pas des terminaux IMS réels : ni IPsec ni QoS.
-•	L'appel valide la **signalisation** seulement : aucun flux audio RTP n'est échangé, donc le relais média de RTPEngine n'est pas prouvé (seuls son démarrage, ses réponses au ping du P-CSCF et le passage du SDP le sont).
+•	L'appel valide la signalisationseulement : aucun flux audio RTP n'est échangé, donc le relais média de RTPEngine n'est pas prouvé (seuls son démarrage, ses réponses au ping du P-CSCF et le passage du SDP le sont).
 •	L'API de PyHSS écoute sur `127.0.0.1` malgré la valeur `0.0.0.0` du fichier de configuration.
 
 Après un redémarrage de la machine
